@@ -9,9 +9,13 @@
   then question 1 above the fold at 375px. Standalone: logo-only header, no
   nav, no links out except legal in the footer. noindex on purpose.
 
-  FLOW: 5 single-select questions (tap = advance) → contact step → POST
-  /api/book-lead (server forwards to the GHL inbound webhook in GHL_WEBHOOK_URL)
-  → qualified: GHL calendar in place · disqualified: thank-you message.
+  FLOW: 4 single-select questions (tap = advance) → contact step (incl. service-
+  area ZIP) → POST /api/book-lead. The server checks the ZIP against the taken
+  territories (lib/service-areas.js) FIRST:
+    taken → "area taken" screen; nothing is sent to GHL, no Lead pixel
+    open  → forwarded to the GHL inbound webhook in GHL_WEBHOOK_URL, then
+            qualified: "Your service area is available!" + GHL calendar
+            disqualified: thank-you message.
   The calendar only ever appears after the server confirms the webhook landed.
 
   EDIT HERE, NOT IN THE LOGIC:
@@ -61,7 +65,7 @@ fbq('track', 'PageView');
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, follow">
 <title>Concrete Contractors — See If You Qualify | Sybago</title>
-<meta name="description" content="Five quick questions for residential concrete contractors who want more booked estimates.">
+<meta name="description" content="Four quick questions for residential concrete contractors who want more booked estimates.">
 
 <link rel="icon" type="image/png" href="/apple-touch-icon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -154,15 +158,12 @@ h3{font-size:clamp(1.2rem,2vw,1.5rem)}
 .hero h1{font-size:clamp(1.7rem,4.6vw,2.9rem);margin-bottom:.7rem}
 .hero h1 em{font-style:normal;color:var(--teal)}
 .hero-sub{color:var(--t2);font-size:1.02rem;max-width:46ch;margin:0 auto .7rem}
-/* Offer, proof and founder: the three pre-sell lines between the copy and the form. */
+/* Offer and founder: the pre-sell lines between the copy and the form. */
 .hero-offer{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.15rem .5rem;
   font-size:.82rem;color:var(--t3);max-width:52ch;margin:0 auto 1.3rem;line-height:1.45}
 /* The long first item gets its own line, so a wrap never strands a dot at the start of a line. */
 .hero-offer li:first-child{flex-basis:100%}
 .hero-offer li:nth-child(3)::before{content:"·";margin-right:.5rem;color:var(--t3)}
-.hero-proof{display:flex;align-items:flex-start;justify-content:center;gap:.4rem;
-  font-size:.82rem;color:var(--t2);max-width:56ch;margin:0 auto .65rem;line-height:1.4;text-align:left}
-.hero-proof svg{width:15px;height:15px;flex:none;margin-top:.12rem;stroke:var(--teal);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .hero-founder{display:flex;align-items:center;gap:.7rem;justify-content:center;margin:0 auto .8rem;text-align:left}
 .hero-founder img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:center 32%;flex:none;border:1px solid var(--line)}
 .hero-founder strong{display:block;font-size:.92rem;font-weight:600;color:var(--t1);line-height:1.25}
@@ -172,7 +173,6 @@ h3{font-size:clamp(1.2rem,2vw,1.5rem)}
   .hero h1{font-size:1.62rem;margin-bottom:.45rem}
   .hero-sub{font-size:.93rem;margin-bottom:.45rem;line-height:1.45}
   .hero-offer{font-size:.76rem;margin-bottom:.9rem}
-  .hero-proof{font-size:.76rem;margin-bottom:.55rem}
   .hero-founder{margin-bottom:.65rem}
 }
 
@@ -270,6 +270,10 @@ h3{font-size:clamp(1.2rem,2vw,1.5rem)}
 .qf-result h2{font-size:1.3rem;margin-bottom:.5rem}
 .qf-result p{color:var(--t2);font-size:.95rem;max-width:44ch;margin:0 auto}
 .qf-result h2:focus{outline:none}
+/* Shown above the calendar once the server has confirmed the ZIP's area is open. */
+.qf-result .qf-avail{display:inline-flex;align-items:center;gap:.45rem;margin:0 auto .7rem;padding:.35rem .85rem;border-radius:999px;
+  background:rgba(77,191,122,.14);color:#1f7a45;font-size:.85rem;font-weight:700;max-width:none}
+.qf-result .qf-avail::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
 .book-frame{position:relative;margin-top:1rem;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f9f9f9;min-height:640px}
 .book-frame iframe{width:100%;min-height:640px;border:none;display:block;background:#f9f9f9}
 .book-missing{padding:2rem 1rem;color:var(--t3);font-size:.9rem}
@@ -398,14 +402,12 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
 <section class="hero">
   <!-- TODO: JT copy — headline + supporting line -->
   <h1>More driveway &amp; patio estimates. <em>Booked for you.</em></h1>
-  <p class="hero-sub">Answer 5 quick questions to see if your crew is a fit. Takes about a minute.</p>
+  <p class="hero-sub">Answer 4 quick questions to see if your crew is a fit. Takes about a minute.</p>
   <ul class="hero-offer">
     <li>You only pay us when a homeowner books an estimate (ad spend goes straight to Meta)</li>
     <li>No long-term contract</li>
     <li>One contractor per area</li>
   </ul>
-
-  <p class="hero-proof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span>22 homeowner leads in month one for a Southern Utah concrete contractor — results from our own campaign.</span></p>
 
   <div class="hero-founder">
     <img src="/media/jt.jpg" alt="" width="44" height="44">
@@ -573,8 +575,7 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
     // Exact answer text that disqualifies, per question.
     DISQUALIFY_IF: {
       work_type: ['Mostly commercial or new construction'],
-      capacity:  ["None, we're booked out"],
-      timeline:  ['Just looking into options']
+      capacity:  ["None, we're booked out"]
     }
   };
 
@@ -603,9 +604,9 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
       'Referrals and word of mouth',
       'Angi, HomeAdvisor, or Thumbtack',
       'My own ads (Facebook or Google)',
-      'Nothing consistent'] },
-    { key: 'timeline', q: 'When do you want to start getting more estimates?', options: [
-      'As soon as possible', 'In the next 30 days', 'Just looking into options'] }
+      'Nothing consistent'] }
+    // The "When do you want to start getting more estimates?" (timeline) question
+    // was removed 2026-11-30 at JT's request.
   ];
   var TOTAL_STEPS = QUESTIONS.length + 1;          // + contact step
 
@@ -697,7 +698,7 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
   function ga(name, params) { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); }
 
   /* ─── State + DOM ─── */
-  var state = { step: 0, answers: {}, contact: { first_name: '', last_name: '', phone: '' }, consent: false, submitting: false, done: false };
+  var state = { step: 0, answers: {}, contact: { first_name: '', last_name: '', zip: '', phone: '' }, consent: false, submitting: false, done: false };
   var startedAt = Date.now();
   var timer = null, touched = false;
   var el = {
@@ -780,7 +781,7 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
   function field(id, label, attrs, value) {
     var input = h('input', Object.assign({ id: id, name: id }, attrs));
     input.value = value || '';
-    return h('div', { class: 'qf-field' + (attrs.type === 'tel' ? ' full' : '') }, [
+    return h('div', { class: 'qf-field' + (attrs.type === 'tel' || id === 'f-zip' ? ' full' : '') }, [
       h('label', { for: id, text: label }), input, h('p', { class: 'qf-err', id: id + '-err', hidden: '' })
     ]);
   }
@@ -789,10 +790,11 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
     var form = h('form', { novalidate: '', id: 'qf-form' });
     form.appendChild(h('h2', { class: 'qf-q', id: 'qf-q', tabindex: '-1', text: 'Last step. Where should we reach you?' }));
     // Static expectation line, so they know what happens after submitting.
-    form.appendChild(h('p', { class: 'qf-next', text: "Next, you'll pick a time for a 15-minute call with JT. He'll text you from (855) 819-5171 to confirm." }));
+    form.appendChild(h('p', { class: 'qf-next', text: "Next, you'll pick a time for a 15-minute call with me. I'll text you from 855-819-5171 to confirm." }));
     var fields = h('div', { class: 'qf-fields' }, [
       field('f-first', 'First name', { type: 'text', autocomplete: 'given-name', autocapitalize: 'words', required: '' }, state.contact.first_name),
       field('f-last', 'Last name', { type: 'text', autocomplete: 'family-name', autocapitalize: 'words', required: '' }, state.contact.last_name),
+      field('f-zip', 'Service area ZIP code', { type: 'text', inputmode: 'numeric', autocomplete: 'postal-code', maxlength: '10', placeholder: '5-digit ZIP', required: '' }, state.contact.zip),
       field('f-phone', 'Mobile phone', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(555) 555-0100', required: '' }, state.contact.phone)
     ]);
     form.appendChild(fields);
@@ -823,6 +825,7 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
     });
     form.querySelector('#f-first').addEventListener('input', function (e) { state.contact.first_name = e.target.value; clearErr('f-first'); });
     form.querySelector('#f-last').addEventListener('input', function (e) { state.contact.last_name = e.target.value; clearErr('f-last'); });
+    form.querySelector('#f-zip').addEventListener('input', function (e) { state.contact.zip = e.target.value; clearErr('f-zip'); });
     box.addEventListener('change', function () { state.consent = box.checked; clearErr('f-consent'); consent.classList.remove('invalid'); });
     form.addEventListener('submit', onSubmit);
     return form;
@@ -866,10 +869,12 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
   function syncContactFromFields() {
     var first = document.getElementById('f-first');
     var last = document.getElementById('f-last');
+    var zip = document.getElementById('f-zip');
     var phone = document.getElementById('f-phone');
     var box = document.getElementById('f-consent');
     if (first) state.contact.first_name = first.value;
     if (last) state.contact.last_name = last.value;
+    if (zip) state.contact.zip = zip.value;
     if (phone) { phone.value = formatPhone(phone.value); state.contact.phone = phone.value; }
     if (box) state.consent = box.checked;
   }
@@ -879,6 +884,7 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
     var bad = [];
     if (!state.contact.first_name.trim()) { showErr('f-first', 'Please enter your first name.'); bad.push('f-first'); }
     if (!state.contact.last_name.trim()) { showErr('f-last', 'Please enter your last name.'); bad.push('f-last'); }
+    if (!/^\d{5}(-?\d{4})?$/.test(state.contact.zip.trim())) { showErr('f-zip', 'Please enter a 5-digit ZIP code.'); bad.push('f-zip'); }
     if (!validPhone(state.contact.phone)) { showErr('f-phone', 'Please enter a valid 10-digit US phone number.'); bad.push('f-phone'); }
     if (!state.consent) {
       showErr('f-consent', 'Please check the box so we can contact you.');
@@ -903,7 +909,8 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
       last_name: state.contact.last_name.trim(),
       phone: state.contact.phone,
       work_type: a.work_type, monthly_revenue: a.monthly_revenue, capacity: a.capacity,
-      lead_source: a.lead_source, timeline: a.timeline,
+      lead_source: a.lead_source,
+      service_zip: state.contact.zip.trim(),
       qualified: result.qualified,
       disqualify_reasons: result.reasons,
       sms_consent: true,
@@ -928,9 +935,13 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (body) {
         if (!res.ok || !body.ok) throw new Error(body.error || ('HTTP ' + res.status));
+        return body;
       });
-    }).then(function () {
+    }).then(function (body) {
       state.done = true;
+      // Area already taken: the server did NOT forward this to GHL. Not a lead —
+      // no Lead pixel, no calendar.
+      if (body.area === 'taken') { ga('book_area_taken'); return showTaken(); }
       ga('book_form_submit', { qualified: result.qualified });
       if (result.qualified) { trackLead(); showCalendar(); }
       else showThanks();
@@ -962,6 +973,7 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
 
   function showCalendar() {
     var frag = h('div');
+    frag.appendChild(h('p', { class: 'qf-avail', text: 'Your service area is available!' }));
     frag.appendChild(h('h2', { tabindex: '-1', text: 'Last step — pick a time that works for you.' }));
     frag.appendChild(h('p', { text: "You're a fit. Grab a time below and I'll call you then." }));
     if (!CALENDAR_EMBED_URL) {
@@ -986,6 +998,13 @@ src="https://www.facebook.com/tr?id=967404465867527&amp;ev=PageView&amp;noscript
     s.src = 'https://link.msgsndr.com/js/form_embed.js';   // GHL's embed script; auto-sizes the iframe
     document.body.appendChild(s);
     // Booking confirmation arrives via /booked → postMessage (see onBookingConfirmed).
+  }
+
+  function showTaken() {
+    var frag = h('div');
+    frag.appendChild(h('h2', { tabindex: '-1', text: 'Your area is already taken.' }));
+    frag.appendChild(h('p', { text: 'Unfortunately, I already have a contractor in your service area. Due to the promise I make to my clients, I will not be able to take you at this time.' }));
+    finish(frag);
   }
 
   function showThanks() {

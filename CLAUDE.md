@@ -142,7 +142,8 @@ Meta-ads landing page for residential concrete contractors. A deliberately diffe
 the `lp/` pages: **the form is the page.** Headline, one line, then question 1 above the fold at
 375px. Logo-only header, no CTA in the nav, legal links only, `noindex, follow`.
 
-- 5 single-select questions (tap auto-advances after 170ms) + a contact step. Structure copied
+- 4 single-select questions (tap auto-advances after 170ms) + a contact step (first/last name,
+  **service-area ZIP**, mobile). The timeline question was removed 2026-11-30. Structure copied
   from the Montara Forge form: "Step X of Y" + segmented bar, 260ms slide, focus to the question.
 - **`ROUTING` and `CALENDAR_EMBED_URL` at the top of the page script are the only knobs.**
   Qualification is decided there, not on the server.
@@ -189,14 +190,29 @@ the `lp/` pages: **the form is the page.** Headline, one line, then question 1 a
   deliberate exception to "no multi-page redirect", asked for by JT.
 - **Pre-sell lines above the form** (2026-10-22): an offer row ("You only pay us when a homeowner
   books an estimate (ad spend goes straight to Meta) · No long-term contract · One contractor per
-  area"), a proof line, and a founder strip (`media/jt.jpg`, 44px) — all placed between the
-  subheadline and the form card, not inside it. The first question still sits above the fold at
-  390×844 (starts ~425px). **The proof line ("22 homeowner leads in month one … results from our own
-  campaign") is JT's GoHighLevel figure for Montara Forge.** Meta attributed 15 in September and
-  22 through Oct 22 — if that line is ever questioned, GHL is the source, not Ads Manager.
-  The contact step has a static `.qf-next` line naming the 15-minute call and JT's texting number
-  (855) 819-5171. The William Woolley website-build testimonial now sits below the FAQ as a plain
+  area") and a founder strip (`media/jt.jpg`, 44px), placed between the subheadline and the
+  form card. The "22 homeowner leads…" proof line was removed 2026-11-30 at JT's request.
+  The contact step has a static `.qf-next` line, first person: "Next, you'll pick a time for a
+  15-minute call with me. I'll text you from 855-819-5171 to confirm." The William Woolley website-build testimonial now sits below the FAQ as a plain
   quote, honesty note kept.
+- **Territory check — "is this service area already taken?"** (2026-11-30). JT's promise:
+  one contractor per area, **max two per state**. `api/book-lead.js` runs
+  `checkServiceArea(service_zip)` (`lib/service-areas.js`) after validation and BEFORE the
+  webhook. Taken → `200 {ok:true, area:'taken'}`, **nothing sent to GHL** (no contact, no
+  workflow, no texts), and the page shows "Your area is already taken…" with no Lead pixel
+  (GA `book_area_taken` only). Open → forwarded with `service_zip` + `service_state`, and the
+  calendar screen leads with a green "Your service area is available!" pill.
+  - A ZIP is taken if it's inside a client territory, or its state already has `STATE_CAP` (2)
+    territories. Today: **Metro Atlanta** (Max Concrete — the 29-county Atlanta MSA) and
+    **Southern Utah** (Montara Forge — ZIPs within 20 mi of Cedar City, St. George, Parowan,
+    Beaver, New Harmony, Paragonah, plus Montara's own service ZIP list). Rest of GA/UT is open.
+  - The ZIP lists in `lib/service-areas-data.js` are GENERATED from Census data by
+    `lib/service-areas-gen.mjs` (sources in its header). Add a client in `TERRITORIES`; for a
+    one-off ZIP use that territory's `extra`. `node test/book-lead.test.mjs` holds the rule,
+    including "a taken ZIP is never forwarded".
+  - Unknown/non-existent ZIPs are a 400 ("valid 5-digit ZIP").
+  - GHL: the webhook now carries `service_zip` / `service_state` and no longer `timeline`; map
+    the new keys in the workflow's Create/Update Contact step to store them.
 - Calendar prefill (`first_name`, `last_name`, `phone` query params) is unverified — GHL does
   not document calendar-widget URL params.
 

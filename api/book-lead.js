@@ -3,10 +3,13 @@
 // GHL inbound webhook in GHL_WEBHOOK_URL. The URL never reaches the browser.
 // Qualification is decided by the ROUTING config in book.html; this route only
 // checks that what it receives is well-formed. Every lead (qualified or not)
-// is forwarded, so GHL holds the full record.
+// is forwarded, so GHL holds the full record — EXCEPT one whose service-area ZIP
+// is already taken (lib/service-areas.js): that is never forwarded, so it is not a
+// lead in GHL and no automation fires. The page shows the "area taken" screen.
 //
 // Response contract (the page relies on it):
 //   200 { ok: true }                 → forwarded (or silently dropped as spam)
+//   200 { ok: true, area: 'taken' }  → valid, but the ZIP's area is taken: NOT forwarded
 //   400 { ok: false, error }         → invalid input; message is user-facing
 //   500/502 { ok: false, error }     → not configured / GHL unreachable; retry
 
@@ -26,12 +29,13 @@ const ANSWERS = {
     'My own ads (Facebook or Google)',
     'Nothing consistent',
   ],
-  timeline: ['As soon as possible', 'In the next 30 days', 'Just looking into options'],
 };
+
+import { checkServiceArea } from '../lib/service-areas.js';
 
 const TRACKING_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'];
 
-// Nobody answers five questions and types a name and phone number this fast.
+// Nobody answers four questions and types a name and phone number this fast.
 const MIN_FORM_MS = 4000;
 
 export default async function handler(req, res) {
@@ -58,6 +62,9 @@ export default async function handler(req, res) {
   if (!first_name) return bad(res, 'Please enter your first name.');
   if (!last_name) return bad(res, 'Please enter your last name.');
 
+  const area = checkServiceArea(body.service_zip);
+  if (!area.valid) return bad(res, 'Please enter a valid 5-digit ZIP code for your service area.');
+
   const phone = normalizeUSPhone(body.phone);
   if (!phone) return bad(res, 'Please enter a valid US phone number.');
 
@@ -78,6 +85,15 @@ export default async function handler(req, res) {
     ? body.disqualify_reasons.filter((r) => typeof r === 'string').map((r) => clean(r, 200)).slice(0, 10)
     : [];
 
+  // Area already taken: stop here. Nothing goes to GHL, so no contact, no
+  // workflow and no texts. Logged without the phone so it can be counted.
+  if (area.taken) {
+    console.log('book-lead: area taken, NOT forwarded', JSON.stringify({
+      zip: area.zip, state: area.state, reason: area.reason, territory: area.territory || null, first_name,
+    }));
+    return res.status(200).json({ ok: true, area: 'taken' });
+  }
+
   const webhook = process.env.GHL_WEBHOOK_URL;
   if (!webhook) {
     console.error('book-lead: GHL_WEBHOOK_URL env var not set');
@@ -92,7 +108,8 @@ export default async function handler(req, res) {
     monthly_revenue: body.monthly_revenue,
     capacity: body.capacity,
     lead_source: body.lead_source,
-    timeline: body.timeline,
+    service_zip: area.zip,
+    service_state: area.state || '',
     qualified: body.qualified,
     disqualify_reasons,
     sms_consent: true,
